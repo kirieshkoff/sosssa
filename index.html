@@ -16,6 +16,23 @@ button.l,button.e{border-width:5px;box-shadow:0 0 18px #c58bff}
 button.e{border-color:#a24bff;background:#f1e3ff}
 button.l{border-color:#ffab00;background:#fff3cc}
 #roll{font-size:22px;font-weight:800;padding:20px;border-radius:16px;width:min(100%,320px);color:#173322;background:#fff}
+svg *{transform-box:fill-box;transform-origin:center}
+.bob{animation:bob 2s ease-in-out infinite}.jump{animation:bob .4s ease-in-out infinite}.wob{animation:wob 1.6s ease-in-out infinite}
+.blink{animation:blink 4s infinite}.wl,.wr{animation:wing 2s ease-in-out infinite}.jump .wl,.jump .wr{animation-duration:.25s}
+.fly{opacity:0;animation:fly 1.4s ease-out}.roll{animation:wob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}@keyframes wob{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes blink{94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}@keyframes wing{50%{transform:rotate(14deg)}}
+@keyframes fly{20%{opacity:1}to{opacity:0;transform:translateY(-50px)}}
+.room{position:relative;flex:none;width:min(100%,340px);text-align:center;border-radius:24px;border:4px solid #ffd23f;background:linear-gradient(#bfe6ff 65%,#c99a6b 65%)}
+.room.night{background:linear-gradient(#27315e 65%,#7a5a45 65%)}.room i{position:absolute;left:12px;bottom:16px;font-size:44px}
+.bar{position:relative;flex:none;width:min(100%,340px);height:19px;border-radius:10px;background:#fff3;overflow:hidden}
+.bar span{display:block;height:100%}.bar em{position:absolute;inset:0;font:700 12px/19px system-ui}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:min(100%,340px);flex:none}
+#ui button{flex:none}.grid button{padding:10px}
+.field{position:relative;flex:none;width:min(100%,340px);height:300px;overflow:hidden;background:#fff2;border-radius:16px}
+#ui .seed{position:absolute;top:0;width:52px;padding:6px 0;font-size:28px;border:0;background:none;animation:fall 1.7s linear forwards}
+@keyframes fall{to{top:260px}}
+#ui .pad{height:90px;opacity:.55}#ui .pad.on{opacity:1;transform:scale(1.06)}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>try{Telegram.WebApp.expand();Telegram.WebApp.disableVerticalSwipes()}catch(e){}</script>
@@ -79,13 +96,13 @@ function apply(u,k){k=Math.min(k,u[3]-lv(u));if(k>0){p.got[u[0]]=lv(u)+k;u[2](k)
 const ATK=[[1,1],[1.4,1.1],[1.6,.8],[1.7,1.6],[1.1,.9],[.9,.8],[1.3,.6]];
 const SIG=[['🌀 Вихрь перьев','раз в 4 с кольцо перьев'],['🪃 Большой бумеранг','бумеранг крупнее'],['📣 Громкий свист','звуковая волна шире'],['💥 Тяжёлое перо','взрыв пера больше'],['⚡ Хохолок-молния','молния прыгает ещё раз'],['💗 Нежность','попадания лечат'],['🎺 Болтливый залп','+1 перо в веере']];
 const SIGUP=SIG.map((x,i)=>[x[0],x[1],k=>p.sig+=k,4,i]);
-function show(html){ui.style.gap=html.includes('<svg viewBox')?'6px':'';ui.onclick=null;ui.style.justifyContent=ui.style.overflowY=ui.style.touchAction='';ui.innerHTML=html;ui.hidden=false;paused=true;joy=null;keys={}}
+function show(html){clearTimeout(gameT);ui.style.gap=html.includes('<svg viewBox')?'6px':'';ui.onclick=null;ui.style.justifyContent=ui.style.overflowY=ui.style.touchAction='';ui.innerHTML=html;ui.hidden=false;paused=true;joy=null;keys={}}
 function hide(){ui.hidden=true;paused=false}
 function button(text,fn,cls){const b=document.createElement('button');b.innerHTML=text;b.className=cls||'';b.onclick=()=>{music();sfx('click');fn()};ui.appendChild(b)}
 function start(){
  over=false;
  p={x:0,y:0,r:16,hp:100,max:100,sp:170,dmg:12,cd:.6,n:1,pierce:0,mag:70,regen:0,orb:0,egg:0,eggT:0,eggs:[],zones:[],fx:[],shake:0,flash:0,vel:1,range:1,poison:0,burn:0,kb:0,exec:0,hunter:0,rev:0,arena:null,batT:8,sig:0,sigT:0,got:{},evo:{},clouds:[],orbR:55,critX:2,miniT:45+R()*40,crit:0,arm:0,vamp:0,frost:0,pop:0,zap:0,zapT:0,arcs:[],xpm:0,sweet:0,food:0,foodT:0,shopAt:false,slow:0,paw:null,pawT:40+R()*60,lvl:1,xp:0,need:5,shot:0,inv:0,a:0,ups:0};
- en=[];shots=[];foes=[];drops=[];wave=0;kills=0;chests=0;nextWave();hide();
+ en=[];shots=[];foes=[];drops=[];wave=0;kills=0;chests=0;const b=EGGS[petBonus()];if(b){p.max+=b[2];p.hp+=b[2];p.xpm+=b[3];p.dmg*=1+b[4];p.rev+=b[5]}nextWave();hide();
 }
 const count=w=>Math.min(10+w*2,90);
 function nextWave(){
@@ -119,6 +136,7 @@ function swarm(){
 }
 function hurt(d){if(p.inv>0)return;p.hp-=d*(1-p.arm);p.inv=.6;sfx('hurt');p.shake=Math.max(p.shake,.25);p.flash=.3;burst(p.x,p.y,SKINS[skin][1],10,160);if(p.hp<=0){if(p.rev){p.rev=0;p.hp=p.max/2;p.inv=2.5;msg='Вторая жизнь!';msgT=2}else end(false)}}
 function end(win){
+ bank+=p.food+(win?50:wave-1);savePet();
  clearRun();
  over=true;
  const done=win?50:wave-1;best=Math.max(best,done);try{localStorage.budgie=best}catch(e){}
@@ -337,7 +355,7 @@ function skinsMenu(){
  button('Назад',menu);
 }
 function bird(){
- const[,body,wing,head,cheek,tail,beak,stripes,crest,len]=SKINS[skin];
+ const[,body,wing,head,cheek,tail,beak,stripes,crest,len]=SKINS[skin].map((v,i)=>look!=null&&(i==1||i==3)?PC[look][i==1?0:1]:v);
  g.save();g.translate(p.x,p.y);g.rotate(p.a+1.5708);if(p.inv>0)g.globalAlpha=.5;
  const f=Math.sin(t*12)*3;
  g.fillStyle=tail;g.beginPath();g.moveTo(-5,10);g.lineTo(0,len);g.lineTo(5,10);g.fill();
@@ -505,26 +523,95 @@ function wordle(){
   else if(cur.length<5)cur+=k;
   paint()};
 }
-const PC=[['#5fce3f','#ffe640'],['#4ab8ee','#ffffff'],['#ff7bac','#ffd9e8']];
+const PC=[['#5fce3f','#ffe640'],['#4ab8ee','#ffffff'],['#ff7bac','#ffd9e8'],['#ffb300','#fff0a8']];
+const EGGS=[['💚 Простое',30,20,.05,0,0,0],['💙 Редкое',120,35,.1,.05,0,1],['🩷 Эпическое',300,50,.15,.1,0,2],['💛 Легендарное',700,80,.2,.2,1,3]];
+const eggInfo=e=>`+${e[2]} здоровья, +${Math.round(e[3]*100)}% опыта${e[4]?', +'+Math.round(e[4]*100)+'% урона':''}${e[5]?', вторая жизнь':''}`;
 let pet=null;try{pet=JSON.parse(localStorage.pet)}catch(e){}
-const savePet=()=>{try{localStorage.pet=JSON.stringify(pet)}catch(e){}};
-function petSvg(c,st){
- const[b,h]=c,eye=pet&&pet.s&&pet.s[3]<15?'<path d="M40 50h8M72 50h8" stroke="#222" stroke-width="3"/>':'<circle cx="44" cy="49" r="5"/><circle cx="76" cy="49" r="5"/>';
- let v;
- if(st<0)v=`<ellipse cx="60" cy="68" rx="32" ry="42" fill="${b}" stroke="#fff" stroke-width="4"/><circle cx="48" cy="55" r="6" fill="${h}"/><circle cx="72" cy="80" r="8" fill="${h}"/>`;
- else{v=(st==2?`<path d="M50 95L60 138L70 95Z" fill="#2456b8"/>`:'')+`<ellipse cx="60" cy="85" rx="${24+st*5}" ry="${22+st*7}" fill="${b}"/><circle cx="60" cy="52" r="${32-st*2}" fill="${h}"/>${eye}<path d="M52 58h16l-8 14Z" fill="#f29a1f"/>`;
-  if(st==0)v+='<path d="M52 22l4-12 4 10 6-12 1 15" stroke="#e0b000" stroke-width="3" fill="none"/>';
-  if(st>0)v+=`<ellipse cx="32" cy="90" rx="9" ry="${16+st*5}" fill="#9bbf2f"/><ellipse cx="88" cy="90" rx="9" ry="${16+st*5}" fill="#9bbf2f"/>`}
- return `<svg viewBox="0 0 120 140" width="170" height="195">${v}</svg>`;
+let bank=+localStorage.bank||0,look=null,gameT;try{look=JSON.parse(localStorage.look)}catch(e){}
+const savePet=()=>{try{localStorage.pet=JSON.stringify(pet);localStorage.bank=bank;localStorage.look=JSON.stringify(look)}catch(e){}};
+const ITEMS=[['bow','🎀 Бантик',15],['glass','🕶️ Очки',25],['top','🎩 Цилиндр',40],['crown','👑 Корона',90],['perch','🪵 Жёрдочка',20],['ball','⚽ Мячик',20]];
+const stage=()=>pet.warm<10?-1:pet.g<100?0:pet.g<300?1:2;
+const petBonus=()=>{if(!pet)return -1;const l=(pet.family||[]).map(m=>m.tier||0);if(stage()==2&&pet.s.reduce((a,b)=>a+b)/4>50)l.push(pet.tier||0);return Math.max(-1,...l)};
+function petSvg(st,mood){
+ const[b,h]=PC[pet.c],on=i=>pet.own.includes(i)&&(i=='perch'||i=='ball'||pet.hat==i);
+ let v=on('perch')?'<rect x="5" y="112" width="110" height="7" rx="3" fill="#8a5a33"/>':'';
+ if(st<0)v+=`<g class="wob"><ellipse cx="60" cy="72" rx="32" ry="42" fill="${b}" stroke="#fff" stroke-width="4"/><circle cx="48" cy="58" r="6" fill="${h}"/><circle cx="72" cy="85" r="8" fill="${h}"/>${pet.warm>4?'<path d="M32 68l12 8 8-10 10 12 10-9 16 7" fill="none" stroke="#333" stroke-width="2"/>':''}</g>`;
+ else{const s=[.7,.85,1][st],sleep=mood=='sleep',eye=x=>sleep?`<path d="M${x-6} 49q6 6 12 0" stroke="#222" stroke-width="3" fill="none"/>`:`<g class="blink"><circle cx="${x}" cy="49" r="6"/><circle cx="${x+2}" cy="47" r="2" fill="#fff"/></g>`;
+  v+=`<g transform="translate(${60*(1-s)} ${115*(1-s)}) scale(${s})"><g class="${mood=='play'?'jump':'bob'}"><path d="M48 100L60 ${st==2?138:122}L72 100Z" fill="#2456b8"/><ellipse cx="60" cy="86" rx="31" ry="30" fill="${b}"/><ellipse class="wl" cx="30" cy="87" rx="10" ry="23" fill="#9bbf2f"/><ellipse class="wr" cx="90" cy="87" rx="10" ry="23" fill="#9bbf2f"/><circle cx="60" cy="50" r="30" fill="${h}"/>${eye(46)}${eye(74)}<circle cx="39" cy="62" r="5" fill="#3565e0"/><circle cx="81" cy="62" r="5" fill="#3565e0"/><path d="M51 56h18l-9 15Z" fill="#f29a1f"/>
+  ${st==0?'<path d="M52 22l4-12 4 10 6-12 1 15" stroke="#e0b000" stroke-width="3" fill="none"/>':''}${pet.s[2]<30?'<g fill="#7a5a3acc"><circle cx="45" cy="88" r="7"/><circle cx="72" cy="98" r="5"/><circle cx="70" cy="33" r="4"/></g>':''}${pet.s[1]<30&&!sleep?'<path d="M76 56q5 9 0 12q-5-3 0-12" fill="#4ab8ee"/>':''}
+  ${on('bow')?'<path d="M60 24L42 14v20ZM60 24L78 14v20Z" fill="#ff4f7b"/>':''}${on('glass')?'<g fill="#1119" stroke="#111" stroke-width="3"><circle cx="46" cy="49" r="10"/><circle cx="74" cy="49" r="10"/><path d="M56 49h8"/></g>':''}${on('top')?'<path d="M38 26h44M46 26V2h28v24" fill="#222" stroke="#222" stroke-width="5"/>':''}${on('crown')?'<path d="M40 28L38 6l12 10 10-15 10 15 12-10-2 22Z" fill="#ffc400"/>':''}</g></g>`}
+ if(on('ball'))v+='<g class="roll"><circle cx="14" cy="104" r="9" fill="#e8435a"/><path d="M6 104h16" stroke="#fff" stroke-width="2"/></g>';
+ const fx={love:'💗',eat:'🌾',play:'🎵',bath:'🫧',sleep:'💤'}[mood];
+ if(fx)for(let i=0;i<5;i++)v+=`<text class="fly" style="animation-delay:${i*.18}s" x="${8+i*24}" y="${70+i%2*25}" font-size="16">${fx}</text>`;
+ return `<svg viewBox="0 0 120 140" width="190" height="222" data-a="pet">${v}</svg>`;
 }
-function petMenu(note){
- if(!pet){show('<h2>Выбери яйцо</h2>');['💚 Зелёное','💙 Голубое','🩷 Розовое'].forEach((n,i)=>button(n+' яйцо',()=>{pet={c:i,warm:0,s:[60,60,60,60],g:0,at:Date.now()};savePet();petMenu()}));button('Назад',menu);return}
+const B=(a,t,c)=>`<button data-a="${a}" class="${c||''}">${t}</button>`;
+function screen(html,act){
+ show(html);ui.style.justifyContent='flex-start';ui.style.overflowY='auto';ui.style.gap='7px';
+ ui.onclick=e=>{const b=e.target.closest&&e.target.closest('[data-a]');if(b)act(b.getAttribute?b.getAttribute('data-a'):b.dataset.a)};
+}
+function petMenu(mood,note){
+ if(!pet)return eggShop();
+ pet.own=pet.own||[];pet.family=pet.family||[];
  const h=(Date.now()-pet.at)/36e5;pet.at=Date.now();pet.s=pet.s.map(x=>Math.max(0,x-h*8));savePet();
- const egg=pet.warm<10,st=egg?-1:pet.g<100?0:pet.g<300?1:2;
- show(`<h2 style="margin:0">${egg?'Яйцо':['Птенец','Подросток','Взрослый попугай'][st]}</h2>${petSvg(PC[pet.c],st)}<p style="margin:0">${note||(egg?'Согрей яйцо: '+pet.warm+'/10':'🌾 '+(pet.s[0]|0)+' · 🎈 '+(pet.s[1]|0)+' · 🛁 '+(pet.s[2]|0)+' · 😴 '+(pet.s[3]|0)+(st<2?'<br>Рост: '+pet.g+'/'+(st?300:100):''))}</p>`);
- if(egg)button('🤲 Согреть',()=>{pet.warm++;savePet();petMenu()});
- else['🌾 Покормить','🎈 Поиграть','🛁 Искупать','😴 Уложить спать'].forEach((n,i)=>button(n,()=>{const need=pet.s[i]<80;if(need){pet.s[i]=Math.min(100,pet.s[i]+35);pet.g+=10}savePet();sfx(need?'candy':'click');petMenu(need?'Чирик! 💚':'Пока не хочет, зайди позже')}));
- button('Назад',menu);
+ const st=stage(),day=new Date().toDateString(),hr=new Date().getHours();
+ let out=`<h2 style="margin:0">${st<0?'Яйцо':pet.name||['Птенец','Подросток','Попугай'][st]}</h2><div class="room ${hr>7&&hr<20?'':'night'}"><i>🎄</i>${petSvg(st,mood)}</div><small>🍭 ${bank}${petBonus()>=0?'<br>Бонус в бою: '+eggInfo(EGGS[petBonus()]):''}</small><b>${note||(st<0?'Согрей яйцо: '+pet.warm+'/10':'Погладь меня!')}</b>`;
+ if(st<0)out+=B('warm','🤲 Согреть');
+ else{
+  out+=['🌾 Сытость','🎈 Радость','🛁 Чистота','😴 Бодрость'].map((n,i)=>`<div class="bar"><span style="width:${pet.s[i]|0}%;background:${pet.s[i]<30?'#e8435a':'#5bb548'}"></span><em>${n}</em></div>`).join('');
+  if(st<2)out+=`<div class="bar"><span style="width:${pet.g/(st?3:1)}%;background:#8a5bd6"></span><em>Рост ${pet.g}/${st?300:100}</em></div>`;
+  out+='<div class="grid">'+B('c0','🌾 Кормить')+B('c1','🎈 Играть')+B('c2','🛁 Купать')+B('c3','😴 Спать')+B('seeds','🌰 Ловить зёрна')+B('simon','🎼 Мелодия')+B('shop','🛍️ Магазин')+B('name','✏️ Имя')+'</div>';
+  if(st==2)out+=B('new','🥚 В семью и новое яйцо','r');
+ }
+ if(pet.gift!=day)out+=B('gift','🎁 Подарок дня','l');
+ if(pet.family.length)out+=B('family','👨‍👩‍👧 Семья: '+pet.family.length);
+ screen(out+B('back','Назад'),a=>{
+  if(a=='back')return menu();if(a=='shop')return petShop();if(a=='seeds')return seeds();if(a=='simon')return simon();if(a=='family')return family();
+  if(a=='warm'){pet.warm++;sfx('click')}
+  if(a=='pet'){if(st<0)return;if(Date.now()-(pet.stroke||0)>3000){pet.s[1]=Math.min(100,pet.s[1]+3);pet.stroke=Date.now()}sfx('candy');savePet();return petMenu('love','Чирик! 💗')}
+  if(a[0]=='c'){const i=+a[1],need=pet.s[i]<80;if(need){pet.s[i]=Math.min(100,pet.s[i]+35);pet.g+=10}savePet();sfx(need?'pick':'click');return petMenu(need?['eat','play','bath','sleep'][i]:'',need?'Спасибо! 💚':'Пока не хочу')}
+  if(a=='gift'){pet.gift=day;bank+=15;const l=ITEMS.filter(x=>!pet.own.includes(x[0]));let t='+15 🍭';if(l.length&&Math.random()<.15){const x=l[Math.random()*l.length|0];pet.own.push(x[0]);t+=' и '+x[1]}savePet();sfx('capral');return petMenu('love',t)}
+  if(a=='name'){return screen('<h2>Как назовём?</h2><input maxlength="14" style="font-size:20px;padding:12px;border-radius:12px;width:min(100%,300px)">'+B('ok','Готово'),()=>{const i=ui.querySelector('input');pet.name=i.value.replace(/[<>&"]/g,'').trim()||pet.name;savePet();petMenu('love')})}
+  if(a=='new')return eggShop();
+  savePet();petMenu();
+ });
+}
+function eggShop(note){
+ screen(`<h2>Яйца</h2><p>🍭 ${bank}<br><small>${note||(pet?'Взрослый переедет в семью, его бонус сохранится':'Первое простое яйцо бесплатно')}</small></p>`+EGGS.map((e,i)=>B(i,`${e[0]} · ${!pet&&!i?'бесплатно':'🍭 '+e[1]}<br><small>${eggInfo(e)}</small>`,['','r','e','l'][i])).join('')+B('back','Назад'),a=>{
+  if(a=='back')return pet?petMenu():menu();
+  const e=EGGS[+a],price=!pet&&a=='0'?0:e[1];if(bank<price)return eggShop('Не хватает леденцов');bank-=price;
+  const old=pet||{own:[],family:[]};if(pet)old.family.push({c:pet.c,tier:pet.tier||0,name:pet.name||'Попугай'});
+  pet={c:e[6],tier:+a,warm:0,g:0,name:'',s:[60,60,60,60],at:Date.now(),own:old.own,family:old.family,hat:old.hat,gift:old.gift};savePet();sfx('pick');petMenu();
+ });
+}
+function petShop(note){
+ screen(`<h2>Магазин</h2><p>🍭 ${bank}<br><small>${note||'Леденцы приносят забеги, подарки и мини-игры'}</small></p>`+ITEMS.map(x=>B(x[0],x[1]+(pet.own.includes(x[0])?(pet.hat==x[0]?' ✓ надето':' · куплено'):' · 🍭 '+x[2]))).join('')+B('snack','🍪 Лакомство · 🍭 10')+B('back','Назад'),a=>{
+  if(a=='back')return petMenu();const x=ITEMS.find(x=>x[0]==a),price=x?x[2]:10;
+  if(x&&pet.own.includes(a)){pet.hat=pet.hat==a?'':a}else{if(bank<price)return petShop('Не хватает леденцов');bank-=price;sfx('pick');if(x){pet.own.push(a);if(a!='perch'&&a!='ball')pet.hat=a}else{pet.s[0]=100;pet.s[1]=Math.min(100,pet.s[1]+25);savePet();return petMenu('eat','Вкуснота!')}}
+  savePet();petShop();
+ });
+}
+function reward(n){bank+=n;pet.s[1]=Math.min(100,pet.s[1]+Math.min(30,n*3));savePet();sfx('capral');petMenu('play','+'+n+' 🍭')}
+function seeds(){
+ let score=0,left=25;
+ screen('<h2>Лови зёрна!</h2><b>0</b><div class="field"></div>'+B('back','Назад'),a=>{if(a=='back')petMenu()});
+ const box=ui.querySelector('.field'),sc=ui.querySelector('b');
+ const drop=()=>{if(!left--){gameT=setTimeout(()=>reward(Math.min(10,score/2|0)),1800);return}
+  const s=document.createElement('button');s.textContent='🌰';s.className='seed';s.style.left=Math.random()*82+'%';s.onpointerdown=()=>{sc.textContent=++score;sfx('candy');s.remove()};s.onanimationend=()=>s.remove();box.appendChild(s);gameT=setTimeout(drop,550)};drop();
+}
+function simon(){
+ const seq=[],F=[523,659,784,988];let pos=0,busy=true;
+ screen('<h2>Повтори мелодию</h2><b></b><div class="grid">'+['#e8435a','#ffd23f','#3aa0ff','#5bb548'].map((c,i)=>`<button data-a="${i}" class="pad" style="background:${c}"></button>`).join('')+'</div>'+B('back','Назад'),a=>{
+  if(a=='back')return petMenu();if(busy)return;flash(+a);
+  if(+a!=seq[pos])return reward(seq.length-1);
+  if(++pos==seq.length){busy=true;if(seq.length==8)return reward(12);gameT=setTimeout(next,700)}
+ });
+ const flash=i=>{if(ac&&fx)tone(F[i],.3,'triangle',.2);const e=ui.querySelector(`[data-a="${i}"]`);e.classList.add('on');setTimeout(()=>e.classList.remove('on'),300)};
+ const next=()=>{seq.push(Math.random()*4|0);pos=0;ui.querySelector('b').textContent='Раунд '+seq.length;let i=0;const play=()=>{if(i<seq.length){flash(seq[i++]);gameT=setTimeout(play,550)}else busy=false};play()};
+ gameT=setTimeout(next,500);
+}
+function family(){
+ screen('<h2>Семья</h2><p><small>Выбери, в чьих цветах летать в бою</small></p>'+pet.family.map((m,i)=>B(i,`<span style="color:${PC[m.c][0]}">⬤</span> ${m.name}${look==m.c?' ✓':''}`)).join('')+B('off','Обычные цвета скина')+B('back','Назад'),a=>{if(a=='back')return petMenu();look=a=='off'?null:pet.family[+a].c;savePet();family()});
 }
 function menu(){
  show(`<h2>🦜 Волнистик против всех</h2><p>Рекорд волн: ${best}</p>`);
