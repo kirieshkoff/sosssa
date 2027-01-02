@@ -110,14 +110,25 @@ const UP=[
 ['💥 Взрывное перо','попадания взрываются',k=>p.blastf+=k,3],
 ['⚡ Заряженное перо','бьёт током. Сочетается с ядом и льдом',k=>p.shock+=k,3]];
 const lv=u=>p.got[u[0]]||0;
-const pool=n=>[...UP,SIGUP[skin]].filter(u=>lv(u)<u[3]).sort(()=>R()-.5+(0)).slice(0,n);
+const pool=n=>[...UP,SIGUP[skin]].filter(canTake).sort(()=>R()-.5+(0)).slice(0,n);
+const BOOM=(UP.find(u=>String(u[2]).includes('p.boomr'))||['?'])[0];
 const EVO=[
-['🤢 Тухлое яйцо','🥚 Взрывное яйцо',3,'☠️ Ядовитое перо',2,'яйца оставляют ядовитое облако',()=>{}],
-['🌨️ Метель','❄️ Морозное перо',2,'✨ Гирлянда',2,'гирлянда бьёт ещё 3 врагов и замораживает',()=>{}],
-['🌪️ Ураган перьев','🪶 Боевое перо',3,'🪽 Сильные крылья',2,'+4 пера на широкой орбите',()=>{p.orb+=4;p.orbR=85}],
-['🐦‍🔥 Перо феникса','🔥 Горящее перо',2,'🌿 Веточка мяты',3,'поджигает всегда, мощное лечение',()=>{p.burn=13;p.regen+=2}],
-['🦅 Орлиный глаз','💥 Меткий глаз',3,'🌰 Крепкий клюв',4,'двойной урон становится тройным',()=>p.critX=3],
-['🌟 Пернатый шторм','🌾 Лишнее зёрнышко',3,'⚡ Быстрое чириканье',3,'+3 пера в залпе',()=>p.n+=3]];
+['🤢 Тухлое яйцо','🥚 Взрывное яйцо',1,'☠️ Ядовитое перо',1,'яйца оставляют ядовитое облако',()=>{}],
+['🌨️ Метель','❄️ Морозное перо',1,'✨ Гирлянда',1,'гирлянда бьёт ещё 3 врагов и замораживает',()=>{}],
+['🌪️ Ураган перьев','🪶 Боевое перо',1,'🪽 Сильные крылья',1,'+2 пера на широкой орбите',()=>{p.orb+=2;p.orbR=85}],
+['🐦‍🔥 Перо феникса','🔥 Горящее перо',1,'🌿 Веточка мяты',1,'чаще поджигает и сильнее лечит',()=>{p.burn+=3;p.regen+=1}],
+['🦅 Орлиный глаз','💥 Меткий глаз',1,'🌰 Крепкий клюв',1,'двойной урон бьёт в 2,5 раза',()=>p.critX=2.5],
+['🌟 Пернатый шторм','🌾 Лишнее зёрнышко',1,'⚡ Быстрое чириканье',1,'+1 перо и стрельба чаще',()=>{p.n+=1;p.cd*=.9}],
+['🌀 Рой осколков','👻 Чутьё пера',1,'🌟 Раскол',1,'осколки сами ищут врагов',()=>p.split+=1],
+['🎆 Прыгающая бомба','⚽ Рикошет',1,'💥 Взрывное перо',1,'ещё отскок и взрыв крупнее',()=>{p.ric+=1;p.blastf+=1}],
+['☄️ Грозовой возврат','⚡ Заряженное перо',1,BOOM,1,'ток и возврат усилены',()=>{p.shock+=1;p.boomr+=1}]];
+const partner=n=>{for(const e of EVO){if(e[1]==n)return e[3];if(e[3]==n)return e[1]}};
+const evoOf=n=>EVO.findIndex(e=>e[1]==n||e[3]==n);
+const fused=n=>{const i=evoOf(n);return i>=0&&p.evo[i]};
+function slots(){const own=Object.keys(p.got).filter(n=>p.got[n]>0&&!fused(n));
+ return{syn:[...EVO.map((e,i)=>p.evo[i]?[e[0],'★']:0).filter(Boolean),...own.filter(partner).map(n=>[n,p.got[n]])],gen:own.filter(n=>!partner(n)).map(n=>[n,p.got[n]])}}
+function canTake(u){const n=u[0];if(lv(u)>=u[3])return false;if(lv(u)>0)return true;const S=slots();
+ return partner(n)?S.syn.length<4||p.got[partner(n)]>0:S.gen.length<4}
 const RAR=[['Обычное',''],['Редкое','r'],['Эпическое','e'],['Легендарное','l']];
 const roll=w=>{let x=R()*100,i=0;while(i<3&&x>=w[i])x-=w[i++];return i};
 const SYN=[['Живой вихрь','👻 Чутьё пера','mh','вихрь перьев сам гонится за врагами и летит дольше'],
@@ -128,7 +139,7 @@ const SYN=[['Живой вихрь','👻 Чутьё пера','mh','вихрь 
 ['Отравленная любовь','☠️ Ядовитое перо','poison','сердечки заражают соседей и лечат сильнее'],
 ['Картечь','⚽ Рикошет','ric','дробинки отскакивают ещё два раза']];
 const syn=()=>p[SYN[skin][2]]>0;
-const hint=n=>(SYN[skin][1]==n?'<br><small>🌟 синергия попугая «'+SYN[skin][0]+'»</small>':'')+EVO.filter(e=>e[1]==n||e[3]==n).map(e=>'<br><small>🧬 для эволюции «'+e[0]+'»</small>').join('');
+const hint=n=>(SYN[skin][1]==n?'<br><small>🌟 синергия попугая «'+SYN[skin][0]+'»</small>':'')+(evoOf(n)<0?'':fused(n)?'<br><small>⭐ усиливает «'+EVO[evoOf(n)][0]+'»</small>':'<br><small>🧬 + '+partner(n)+' = «'+EVO[evoOf(n)][0]+'»</small>');
 function apply(u,k){k=Math.min(k,u[3]-lv(u));if(k>0){p.got[u[0]]=lv(u)+k;u[2](k)}
  if(syn()&&!p.synOn){p.synOn=1;msg='СИНЕРГИЯ: '+SYN[skin][0];msgT=3;sfx('capral')}
  EVO.forEach((e,i)=>{if(!p.evo[i]&&(p.got[e[1]]||0)>=e[2]&&(p.got[e[3]]||0)>=e[4]){p.evo[i]=1;e[6]();msg='ЭВОЛЮЦИЯ: '+e[0];msgT=3;sfx('capral')}})}
@@ -240,7 +251,7 @@ function levelUp(){
  if(!list.length)button('💚 Вылечиться',()=>{p.hp=p.max;hide()});
 }
 function chest(mini){
- chests++;const q=roll(mini?[30,45,25]:[0,40,40]),win=pool(1)[0]||UP[4];
+ chests++;const q=roll(mini?[30,45,25]:[0,40,40]),win=pool(1)[0]||['💚 Лечение','здоровье восстановлено',()=>p.hp=p.max,99];
  show(`<h2>${mini?'📦 Малый сундук':'🎁 Сундук босса'}</h2><div id="roll"></div>`);
  const box=document.getElementById('roll');let n=0;
  const spin=()=>{
@@ -275,7 +286,7 @@ function shop(items){
  items=items||pool(3).map((u,i)=>({u,epic:i==2,cost:i==2?20:8}));
  show(KOKOS+'<h2>Торговец Кокос</h2><p>Мур. Есть товар. Твои леденцы: 🍭 '+p.food+'</p>');
  items.forEach((it,i)=>button((it.epic?'Редкое +2: ':'')+it.u[0]+' · 🍭 '+it.cost+'<br><small>'+it.u[1]+(p.food<it.cost?' (не хватает леденцов)':'')+'</small>'+hint(it.u[0]),()=>{
-  if(p.food<it.cost)return;p.food-=it.cost;sfx('pick');apply(it.u,it.epic?2:1);items.splice(i,1);shop(items)},it.epic?'r':''));
+  if(p.food<it.cost||!canTake(it.u))return;p.food-=it.cost;sfx('pick');apply(it.u,it.epic?2:1);items.splice(i,1);shop(items)},it.epic?'r':''));
  button('Пока, Кокос',hide);
 }
 function hit(e,d){
@@ -637,6 +648,9 @@ function featherOver(s){const x=s.x,y=s.y-18,el=elems(),v=H(s.vx,s.vy)||1,ux=s.v
  if(s.child){const r=7+Math.sin(t*22+x)*2;line('#ffffff',2,x-r,y,x+r,y);line('#ffffff',2,x,y-r,x,y+r)}
  else if(p.split){for(const k of[-1,1])oval(x-ux*10-uy*k*7,y-uy*10+ux*k*7,3,3,'#ffd9ff')}
 }
+function drawSlots(){const S=slots();[[S.syn,'#c58bff',108],[S.gen,'#ffffff',148]].forEach(([l,c,y])=>{for(let i=0;i<4;i++){const x=16+i*38,it=l[i];
+ g.fillStyle='#0c1438b0';g.fillRect(x,y,34,34);g.strokeStyle=it?(it[1]=='★'?'#ffd23f':c):c+'55';g.lineWidth=it?2.5:1.5;g.strokeRect(x,y,34,34);
+ if(it){text(it[0].split(' ')[0],x+17,y+16,18,'#fff');text(it[1],x+28,y+28,11,it[1]=='★'?'#ffd23f':'#fff')}}})}
 function draw(){
  g.fillStyle='#53699f';g.fillRect(0,0,W,Hh);
  if(!p)return;
@@ -704,7 +718,8 @@ function draw(){
  line('#ffffffc0',26,W/2-108,top+40,W/2+108,top+40);
  text(`Волна ${wave}/50 · ур. ${p.lvl} · убито ${kills}`,W/2,top+40,15,'#173322');
  text('🍭 '+p.food,W/2,top+62,16,'#173322');
- if(msgT>0){g.shadowColor='#0a1030';g.shadowBlur=10;text(msg,W/2,Hh*.25,Math.min(32,W/14),'#ffffff');g.shadowBlur=0}
+ drawSlots();
+ if(msgT>0){g.shadowColor='#0a1030';g.shadowBlur=10;text(msg,W/2,Math.max(210,Hh*.3),Math.min(28,W/19),'#ffffff');g.shadowBlur=0}
  bossIntro();
  if(joy){oval(joy.sx,joy.sy,40,40,'#0002');oval(joy.x,joy.y,18,18,'#0004')}
 }
